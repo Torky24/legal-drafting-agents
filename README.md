@@ -15,7 +15,7 @@ Built for the "Legal Document Pattern Learning System" challenge, with an AI cod
 | `README.md` (this file) | What it does, how to run it, how it works, what was measured |
 | `DESIGN.md` | The long version: every design decision, what failed on the way, every known limit |
 | `ANSWERS.md` | The written answers: the agent architecture, then the three additional questions |
-| `demo/` | The walkthrough video's slides and script. The video itself is sent as a link. |
+| `demo/` | The walkthrough video's slides and script. The video itself is sent separately. |
 
 ## Run it
 
