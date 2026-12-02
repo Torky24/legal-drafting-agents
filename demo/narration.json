@@ -1,0 +1,155 @@
+[
+ {
+  "id": "title",
+  "slide": "title",
+  "text": "Hi. This is my solution to the legal document pattern learning challenge. One thing up front: the voice you're hearing is synthesized. Over the next few minutes I'll explain how the system is designed, show the code, run it end to end from an empty memory, and finish with what I measured and where it falls short.",
+  "seconds": 21.2
+ },
+ {
+  "id": "approach",
+  "slide": "approach",
+  "text": "The brief asks for specialised agents working together. My first attempt was four agents passing text to each other, and it was slow, expensive, and hard to follow. So the principle became: let the model do only what code can't. There are three agents: a learner, a drafter and a reviewer. Each has its own instructions, code decides whose turn it is, and every reply is a typed, validated object. What the system learns is stored as a template, not as notes. And anything code can verify, code verifies. That also answers what happens when agents disagree: the work is checked against the documents by code first, then there's one repair, and then the lawyer decides.",
+  "seconds": 50.0
+ },
+ {
+  "id": "anatomy",
+  "slide": "anatomy",
+  "text": "Before the three agents, here's what a single agent is in this system. It's four things. Standing instructions, which say who it is. A context, which is built fresh for every request: the agent keeps no conversation, so it only knows what code puts in front of it. An agent takes its steps one at a time. It only fans out when it repeats the same request over separate items, like reading each document's values, and code checks every result. Tools it's allowed to call. And a typed reply it has to give, which is validated on arrival and sent back once if it's wrong. Now split that into three. Each agent has its own instructions, its own context, its own tools and its own replies. The learner sees the past documents. The drafter sees the template and the case. The reviewer sees the finished draft, but never the drafter's reasoning. What connects them is the shared state. The memory, on disk, which only the learner writes, and which keeps no client's personal details. And the board, where a message is always the same four fields: sender, recipient, section and text.",
+  "seconds": 75.0
+ },
+ {
+  "id": "agents",
+  "slide": "agents",
+  "text": "Here are the three agents. The learner keeps the firm's memory. It sorts the uploads, learns a template for each kind of document, and turns a lawyer's edits into lessons. It's the only one that writes to the memory. The drafter writes the new document: it chooses the kind, extracts the values, writes the sections the template leaves open, and revises what comes back. The reviewer didn't write the draft and has its own context. It reads the draft before the lawyer does, and sends each problem to whoever can act on it. They never call each other directly. They share the memory, and they leave typed messages on a board. The drafter tells the reviewer the draft is ready. The reviewer sends a problem to the drafter, who either revises the section or answers why it should stand. A note about the template goes to the learner. And what needs judgement goes to the lawyer, together with both sides of any disagreement. Code delivers the messages, and each one is an event in the log.",
+  "seconds": 64.0
+ },
+ {
+  "id": "exchange",
+  "slide": "exchange",
+  "text": "Here's what that looks like in a real run, copied from the event log. The reviewer told the drafter that the draft asked for continued salary payments, which the client never requested. The drafter checked the case details, agreed, removed the request, and said so. Code checked the revised draft, and the lawyer got both messages as notes. In my evaluation this happened in three of six drafts. In the others, the reviewer sent its findings straight to the lawyer. You'll see one happen live in a moment.",
+  "seconds": 34.6
+ },
+ {
+  "id": "nouns",
+  "slide": "nouns",
+  "text": "The backend revolves around six things. The memory is the firm's folder. It holds an inbox, and one kind per kind of document, where a kind is its past documents plus one template. A draft is one document being written for one case. The team is the three agents, which share one loop with two verbs: ask, which returns a typed reply and repairs an invalid one once, and act, which lets an agent use tools until it answers. Next to them is the board they message each other on. Checks are named rules in plain code. A run is one piece of work as you see it on screen: a list of steps, each saying who acted, on top of an append-only event log. And the stages, learn, draft and review, are plain functions that decide whose turn it is.",
+  "seconds": 53.2
+ },
+ {
+  "id": "structure",
+  "slide": "structure",
+  "text": "Each of those things is one folder with the same name. Memory holds the template, the kinds and the shared layer. Every prompt lives in one folder, from each agent's standing instructions to what each one is asked, with every prompt next to the model for its reply. The agents folder has one file per agent, the learner, the drafter and the reviewer, next to the loop they share and the board they talk over. Stages is three short functions that decide whose turn it is, and it's the only place that knows the order things happen in. The API is a thin folder on top. On disk it's the same idea. The firm's memory is a plain folder: an inbox, and one folder per kind of document, holding one template file, which is the pattern and carries no client's details, next to the documents it was learned from and their recorded values. A run is one file with one event per line. I chose this because there's nothing to set up and nothing hidden. A new kind is just a new folder, and a template can be opened, diffed and versioned like any other file. At this size, a database or a vector store would only add moving parts.",
+  "seconds": 73.8
+ },
+ {
+  "id": "template",
+  "slide": "template",
+  "text": "The template is the heart of it. A section is either fixed or written. Fixed means the text is always the same apart from field values, so code fills it in, word for word, and no model ever gets the chance to reword legal language. Written means the drafter composes it for each case, following the firm's guidance. Next to the sections, a template holds the fields, calculations that code runs, cautions about mistakes in past documents, and lessons from lawyers. What it never holds is a client's personal details: each field is marked personal or not, and the values themselves are kept apart, with the documents.",
+  "seconds": 45.0
+ },
+ {
+  "id": "typed",
+  "slide": "typed",
+  "text": "A word on typed outputs, because the whole design leans on them. Every request to an agent names a Pydantic model for the reply. The API constrains the answer to that schema, the code validates it on arrival, and an invalid reply gets exactly one repair before the step fails. I chose this for three reasons. First, there's no parsing and no guessing: a step returns the object it promised, or it fails where I can see it. Second, the schema itself is learned. A template's fields are turned into a model at run time, so the drafter can't skip a field, invent one, or misspell a name. And third, it's what makes checking possible. Sections, formulas and values are data, so code can fill them, calculate them and compare them. With free text, I'd need a second model just to interpret the first. The messages between agents are typed in the same way.",
+  "seconds": 58.0
+ },
+ {
+  "id": "how_learn",
+  "slide": "learn",
+  "text": "Here's the learn stage, which belongs to the learner. You upload documents without labelling them. The learner files each one with a classification tool, and sets aside anything that isn't a finished document. Then it takes one kind at a time and proposes the template in three typed replies, one after another: the fields, the sections, then the calculations and cautions. It marks each field as personal or not, and a later kind is given the names the earlier ones chose, so one thing has one name everywhere. Next it reads off every past document's values. And then code takes over. It fills the template with each document's own values and compares the result with that document, line by line, and it runs every formula against the amounts actually written. A pattern only counts if it holds in at least two documents. Code also strips every personal value out of the pattern, so a template can't carry one client's details into another's document. If verification fails, the problems go back to the learner exactly once. Finally, code compares the verified templates and works out what every kind shares.",
+  "seconds": 74.0
+ },
+ {
+  "id": "how_draft",
+  "slide": "draft",
+  "text": "Drafting follows the same pattern. You describe the case in plain text. The drafter picks the kind of document, or says that nothing fits, and fills a typed model generated from the template's fields. Code fills the fixed sections and runs the calculations. Only then does the drafter write, and only the sections that need writing, all in parallel. Code checks every amount, date and citation, and sends failures back once. Then the drafter posts to the board that the draft is ready, and the reviewer takes over with a fresh context. It addresses each finding. A problem the case details can settle goes to the drafter, who revises the section or says why it should stand, and code throws away a revision that fails its checks. A problem that comes from the template goes to the learner, who can record a caution. The rest comes to you. And when you edit a draft before approving it, the learner turns your changes into lessons.",
+  "seconds": 63.0
+ },
+ {
+  "id": "routes",
+  "slide": "routes",
+  "text": "The backend is one FastAPI app with eleven routes, and they mirror the same things. You read the memory, one kind's template, or the shared layer. You add or remove uploads. Three routes start the work: learn, draft and approve. Each one starts a run of the matching function and returns a run id straight away. The page then follows that run's events as a stream, and draws everything from them. So the routes stay thin, and the command line and the evaluation call exactly the same functions.",
+  "seconds": 37.8
+ },
+ {
+  "id": "code",
+  "slide": "code",
+  "text": "In code, a stage is a short function you can read from top to bottom. Learn takes the memory, the team and the run. The learner sorts the uploads and learns each kind in turn, then code finds the shared layer. Draft reads the same way: the drafter chooses the kind, extracts the values and writes. It posts to the board, the reviewer reviews, and then the drafter and the learner each take their messages. If the review fails, the draft still reaches the lawyer. Now let me run it.",
+  "seconds": 36.6
+ },
+ {
+  "id": "intro",
+  "text": "This is day zero: the system knows nothing yet. Across the top is the team: the three agents, what each one is doing right now, and the two things they share, the memory and the board. Below that, the left side shows every step, and the right side shows the current result.",
+  "seconds": 20.3
+ },
+ {
+  "id": "upload",
+  "text": "I drop in all eight sample documents, plus a case brief that isn't a finished document at all. I don't label anything or pick a document type. The learner sorts them itself with a classification tool, creates a kind the first time it meets one, and sets the brief aside so it's never learned from.",
+  "seconds": 20.4
+ },
+ {
+  "id": "learn",
+  "text": "Now the memory is built, one kind after another. Each step is one model call that returns a typed, validated object: first the fields that change from case to case, each marked personal or not, then the sections, then calculations and mistakes in the source documents. After that, the same typed extraction that's later used for new cases reads off every past document's values. Nothing here is free text that has to be re-interpreted later.",
+  "seconds": 30.9
+ },
+ {
+  "id": "second",
+  "text": "Notice the team panel at the top: only the learner is working, and it takes one request at a time. When it moves on to the second kind, it's given the field names the first kind chose, so the same thing gets the same name in both. An earlier version learned the kinds in parallel. That was faster, but the two templates named the same things differently.",
+  "seconds": 24.4
+ },
+ {
+  "id": "verify",
+  "text": "The last step of learning is code, not a model. It fills the fixed sections with each past document's own values and compares the result with that document, line by line. It checks that every heading and labelled line the documents share made it into the template, it runs every formula against the amounts actually written, and it confirms that no client's personal detail is left in the pattern. A memory only counts as learned once that passes. If it fails, the problems go back to the learner once.",
+  "seconds": 36.4
+ },
+ {
+  "id": "memory",
+  "text": "This is the result: one template per kind of document. Solid blocks are fixed text, always the same apart from the highlighted fields, and code fills them in word for word. Dashed blocks are written for each case, and hold the firm's guidance for the drafter. The fields tab is the schema: personal fields are marked, and only the shape of their example is kept. The documents tab holds the recorded values of every document the memory has seen, stored apart from the template. On top sits a shared layer, found by code rather than by an agent: the headings, lines and fields that every kind has in common, under one name.",
+  "seconds": 42.0
+ },
+ {
+  "id": "draft",
+  "text": "For a new case I only describe what happened. The drafter decides which kind of document it calls for, then fills a typed model generated from the template, with one property per field, so a field can't be skipped or misspelt. Code fills the fixed sections and the calculations. The drafter then writes only the remaining sections, all at once, and code checks every amount, date and citation against the case, and that no detail of a past client has slipped in.",
+  "seconds": 33.9
+ },
+ {
+  "id": "review",
+  "text": "Now the agents talk to each other. The drafter posts to the board that the draft is ready, and the reviewer reads it with its own fresh context. You can see the messages on the left, and at the top the board counts who wrote to whom. When the reviewer questions a section, the drafter answers: it revises, or it says why the section should stand, and I get both sides as notes. A problem that comes from the template goes to the learner, and what needs judgement comes straight to me. Approving the draft adds it to the memory as a new document, and if I edit it first, the learner turns the changes into lessons, either for this kind of document or for every kind. A lesson seen once is a suggestion; seen twice, it becomes a rule.",
+  "seconds": 51.3
+ },
+ {
+  "id": "log",
+  "text": "One more thing on this screen. The team panel opens up to show the design itself: what each agent reads and writes, its tools, and the typed replies it has to give. And under the hood, every step, model call, tool call and message between agents is one event in an append-only log. This screen is drawn from nothing else, and it's the same log you'd use to trace cost, latency and failures.",
+  "seconds": 28.5
+ },
+ {
+  "id": "results",
+  "slide": "results",
+  "text": "I measured this with three clean runs. One document of each kind is held out, and the other six are uploaded unsorted, together with two case briefs as decoys. In all three runs the documents were sorted correctly and the briefs were set aside. Both memories ended up verified every time, though in one run a kind needed its single repair first. Day zero took between a hundred and six and a hundred and fifty-two seconds, and cost one and a half to two cents. That's about twice as long as when the kinds were learned in parallel, and it buys consistency: the two kinds now share thirteen to nineteen field names, where earlier runs shared eight to eleven. The held-out number checks the fixed text: the template never saw that document, yet filling its fixed sections with values extracted from it reproduced every line, seventy-five of seventy-five. Between ninety and a hundred and thirty personal values were recorded in each run, and none of them was left in a template. All six drafts passed every check first time. And the agents did talk: in five of the six drafts the reviewer questioned a section, and every time the drafter revised it. A draft takes twenty to forty-five seconds and costs under a cent. What this doesn't measure is legal quality. Nobody with legal training rated the drafts, and I haven't measured how many real defects the reviewer catches.",
+  "seconds": 87.9
+ },
+ {
+  "id": "running",
+  "slide": "running",
+  "text": "Before running this for real, you'd ask about cost, speed, visibility and personal data. Here's the cost and time for each phase, read straight from the event log of the run you just watched. Learning is the expensive part: about two minutes and under two cents for eight documents, paid once per batch of uploads. Writing the draft took eighteen seconds and about half a cent. The review is one call and a fraction of a cent, but it takes thirteen seconds, because it's one long reply, while the sections are written in parallel. I can split it like this because every model call is an event that carries the agent's name, its step, its tokens and its seconds. Twelve event types, in one append-only file per run. On personal data: the documents hold names, addresses and salaries. A template keeps none of them, the past document shown for tone is masked, and a draft that repeats a past client's detail fails its check. What's not built is pseudonymising the documents before the model provider sees them. That comes first for production.",
+  "seconds": 69.6
+ },
+ {
+  "id": "limits",
+  "slide": "limits",
+  "text": "A few honest notes on the limits. This is verified on eight short, synthetic documents. The checks are structural and factual, not legal, and the ones on amounts, dates and citations are narrow. The three agents all use the same model. And while a template keeps nothing personal, the past documents themselves still go to the model provider when the learner reads them. For production I'd add a lawyer's approval of every template, with versioning, pseudonymisation before model calls, real document formats, and lawyer-rated drafts with regression runs on every prompt change.",
+  "seconds": 39.0
+ },
+ {
+  "id": "production",
+  "slide": "production",
+  "text": "And finally, what it takes to run this in production. None of this is built yet. It's what I'd put around the same code. The memory moves out of a folder. Templates go into Postgres, versioned, and the documents and their values go into encrypted storage, separate for each firm. The event log keeps the same events, but appends them to a Postgres table instead of files, so it's durable and can be queried. Runs go onto a job queue, with workers, retries, and resuming from the last finished step. In front of it all sits a login, with single sign-on and roles, so every action in the log has a name on it. For security, there's encryption at rest and in transit, secrets in a vault, and a provider contract and region that fit the firm. And monitoring comes straight from the event table: cost, latency and failures for each agent.",
+  "seconds": 57.9
+ },
+ {
+  "id": "end",
+  "slide": "end",
+  "text": "So that's the system: three agents, typed messages, and code that checks the work. The README has the design decisions and the measurements, and a separate document answers the architecture question and the three additional questions. Thanks for watching.",
+  "seconds": 18.3
+ }
+]

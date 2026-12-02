@@ -1,0 +1,29 @@
+[project]
+name = "legal-agent"
+version = "0.1.0"
+description = "Agentic system that learns a firm's document patterns and drafts new legal documents from them"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.165.0",
+    "openai>=2.8",
+    "pydantic>=2.11",
+    "python-multipart>=0.0.34",
+    "uvicorn>=0.55.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=8",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+ignore = ["E501"]

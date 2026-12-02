@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Legal drafting agents: how they are built</title>
+<style>
+:root {
+  --page: #f4f1ea;
+  --surface: #fffdf9;
+  --sunken: #ece8df;
+  --ink: #1c1a17;
+  --muted: #6e695f;
+  --faint: #a9a396;
+  --line: rgba(45, 35, 15, 0.12);
+  --accent: #1f5c4a;
+  --attention: #b4531a;
+  --you: #7a5a12;
+  --drafter: #2c5a94;
+  --reviewer: #7a4691;
+  --shadow: 0 1px 2px rgba(40, 30, 10, 0.05), 0 18px 40px -22px rgba(40, 30, 10, 0.28);
+  --sans: Inter, -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--page); color: var(--ink); font: 26px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
+section { position: absolute; inset: 0; padding: 72px 120px; display: none; flex-direction: column; justify-content: center; }
+section.on { display: flex; }
+.eyebrow { font-size: 20px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin: 0 0 14px; }
+h1 { font: 600 68px/1.08 var(--serif); margin: 0 0 22px; letter-spacing: -0.01em; }
+h2 { font: 600 30px/1.2 var(--sans); margin: 0 0 10px; }
+p { margin: 0; }
+.lead { font-size: 31px; color: var(--muted); max-width: 1400px; }
+.muted { color: var(--muted); }
+.small { font-size: 21px; }
+.grow { flex: 1; }
+.row { display: flex; gap: 28px; }
+.col { display: flex; flex-direction: column; gap: 22px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 28px 32px; box-shadow: var(--shadow); }
+.card p { color: var(--muted); font-size: 23px; }
+.card code, .lead code, li code { font: 0.86em var(--mono); background: var(--sunken); padding: 2px 8px; border-radius: 7px; color: var(--ink); }
+.file { font: 600 19px var(--mono); color: var(--accent); margin-top: 14px; display: block; }
+.on .reveal { opacity: 0; animation: rise 0.6s ease forwards; animation-delay: calc(var(--d, 0) * var(--seconds, 4) * 1s); }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.chips { display: flex; align-items: center; gap: 18px; margin-top: 44px; }
+.chip { font: 600 30px var(--sans); padding: 16px 34px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.arrow { color: var(--faint); font-size: 34px; }
+.actor { display: inline-block; font: 700 15px var(--sans); letter-spacing: 0.1em; text-transform: uppercase; padding: 5px 12px; border-radius: 999px; margin-bottom: 10px; }
+.actor.you { background: color-mix(in srgb, var(--you) 15%, transparent); color: var(--you); }
+.actor.agent { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+.actor.drafter { background: color-mix(in srgb, var(--drafter) 15%, transparent); color: var(--drafter); }
+.actor.reviewer { background: color-mix(in srgb, var(--reviewer) 15%, transparent); color: var(--reviewer); }
+.actor.code { background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); }
+.flow { display: grid; gap: 18px; align-items: stretch; margin-top: 34px; }
+.flow .card { padding: 22px 24px; display: flex; flex-direction: column; }
+.flow .card h2 { font-size: 25px; }
+.flow .card p { font-size: 20px; line-height: 1.4; }
+.band { margin-top: 26px; padding: 20px 28px; border-radius: 18px; background: var(--sunken); font-size: 23px; color: var(--muted); }
+.band b { color: var(--ink); }
+ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px; }
+li { padding-left: 30px; position: relative; font-size: 24px; color: var(--muted); }
+li::before { content: ""; position: absolute; left: 4px; top: 15px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+li b { color: var(--ink); font-weight: 600; }
+pre { margin: 0; font: 20px/1.46 var(--mono); background: #1d1c19; color: #efece4; border-radius: 22px; padding: 30px 34px; box-shadow: var(--shadow); overflow: hidden; white-space: pre; }
+pre .k { color: #72c7ab; }
+pre .s { color: #e6c07b; }
+pre .f { color: #9fc5f0; }
+table { border-collapse: collapse; width: 100%; font-size: 24px; background: var(--surface); border-radius: 22px; overflow: hidden; box-shadow: var(--shadow); }
+th, td { text-align: left; padding: 15px 26px; border-bottom: 1px solid var(--line); }
+th { font-size: 18px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); background: var(--sunken); }
+tr:last-child td { border-bottom: 0; }
+td.n { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.files { font: 21px/1.62 var(--mono); color: var(--muted); }
+.files b { color: var(--ink); font-weight: 600; display: inline-block; width: 190px; }
+.fixed { border: 2px solid var(--accent); border-radius: 16px; padding: 18px 22px; font: 22px/1.5 var(--serif); background: var(--surface); }
+.written { border: 2px dashed var(--faint); border-radius: 16px; padding: 18px 22px; font: 22px/1.5 var(--sans); color: var(--muted); background: var(--surface); }
+mark { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); border-radius: 6px; padding: 1px 7px; font: 0.86em var(--mono); }
+.tag { font: 700 14px var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; display: block; }
+.tree { font: 21px/1.58 var(--mono); color: var(--muted); white-space: pre; margin-top: 12px; }
+.tree b { color: var(--ink); font-weight: 600; }
+.tree i { font-style: normal; color: var(--accent); font-weight: 600; }
+.routes { display: flex; flex-direction: column; gap: 9px; margin-top: 14px; }
+.route { display: flex; align-items: baseline; gap: 12px; font: 20px var(--mono); color: var(--ink); }
+.route small { font: 19px var(--sans); color: var(--muted); }
+.verb { font: 700 14px var(--sans); letter-spacing: 0.08em; padding: 3px 9px; border-radius: 7px; background: var(--sunken); color: var(--muted); min-width: 62px; text-align: center; }
+.verb.post { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.verb.delete { background: color-mix(in srgb, var(--attention) 16%, transparent); color: var(--attention); }
+.team { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; margin-top: 30px; }
+.team .card { padding: 24px 28px; }
+.team .card p { font-size: 21px; line-height: 1.42; }
+.team .card .reads { margin-top: 12px; font-size: 18px; color: var(--faint); }
+.wire { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 22px; }
+.wire div { background: var(--sunken); border-radius: 16px; padding: 16px 20px; font-size: 20px; color: var(--muted); }
+.wire b { display: block; font: 700 15px var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); margin-bottom: 6px; }
+.foot { font-size: 19px; color: var(--faint); margin-top: 18px; }
+.foot b { color: var(--muted); font-weight: 600; }
+.anatomy { position: relative; margin-top: 30px; }
+.anatomy .parts { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.anatomy .part { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: baseline; font-size: 21px; color: var(--muted); line-height: 1.38; }
+.anatomy .part b { font: 700 15px var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink); }
+.anatomy .part code { font: 0.86em var(--mono); background: var(--sunken); padding: 2px 8px; border-radius: 7px; color: var(--ink); }
+.anatomy .one { position: absolute; top: 0; left: 50%; width: 860px; margin-left: -430px; padding: 30px 36px; }
+.anatomy .one .part { grid-template-columns: 190px 1fr; font-size: 25px; }
+.anatomy .one .part b { font-size: 17px; }
+.anatomy .one .parts { gap: 18px; margin-top: 18px; }
+.anatomy .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; }
+.anatomy .three .card { padding: 24px 28px; opacity: 0; }
+.anatomy .wires { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; height: 30px; }
+.anatomy .wires i { justify-self: center; width: 2px; height: 100%; background: var(--faint); }
+.anatomy .state { display: grid; grid-template-columns: 1fr 1.5fr; gap: 0; background: var(--sunken); border-radius: 18px; overflow: hidden; }
+.anatomy .state div { padding: 18px 26px; font-size: 21px; color: var(--muted); }
+.anatomy .state div + div { border-left: 2px solid var(--page); }
+.anatomy .state b { display: block; font: 700 15px var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink); margin-bottom: 4px; }
+.on .leave { animation: leave 0.7s ease forwards; animation-delay: calc(var(--d, 0) * var(--seconds, 4) * 1s); }
+.on .three .card { animation: split 1s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; animation-delay: calc(var(--d, 0) * var(--seconds, 4) * 1s); }
+@keyframes leave { to { opacity: 0; transform: scale(0.86); } }
+@keyframes split { from { opacity: 0; transform: translateX(var(--from, 0)) scale(0.9); } to { opacity: 1; transform: none; } }
+.parts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; margin-top: 56px; }
+.parts .card { padding: 26px 28px; opacity: 0.55; }
+.parts .card.now { opacity: 1; background: var(--accent); border-color: var(--accent); }
+.parts .card.now h2, .parts .card.now .tag { color: #fff; }
+.parts .card.now p { color: rgba(255, 255, 255, 0.84); }
+</style>
+</head>
+<body>
+
+<section id="title">
+  <div class="grow"></div>
+  <p class="eyebrow reveal" style="--d:0">Legal Document Pattern Learning System</p>
+  <h1 class="reveal" style="--d:0.04; font-size: 104px">Legal drafting agents</h1>
+  <p class="lead reveal" style="--d:0.1">Three agents that learn how a law firm writes its documents, draft new ones for new cases, and review them before a lawyer signs.</p>
+  <div class="chips reveal" style="--d:0.2">
+    <span class="chip">Learn</span><span class="arrow">→</span><span class="chip">Draft</span><span class="arrow">→</span><span class="chip">Review</span>
+  </div>
+  <div class="grow"></div>
+  <p class="foot">Narrated with a synthesized voice · built with an AI coding assistant, as the brief allows</p>
+</section>
+
+<section id="approach">
+  <p class="eyebrow">The approach</p>
+  <h1>Let the model do only what code cannot.</h1>
+  <p class="lead">The brief asks for specialised agents working together. I built three, and gave everything else to typed data and plain code.</p>
+  <div class="row" style="margin-top: 40px">
+    <div class="card grow reveal" style="--d:0.33">
+      <h2>Three agents, fixed turns</h2>
+      <p>A learner, a drafter and a reviewer, each with its own instructions. Code decides whose turn it is, and every reply is a typed object that is validated on arrival.</p>
+    </div>
+    <div class="card grow reveal" style="--d:0.58">
+      <h2>The memory is a template</h2>
+      <p>Not notes or embeddings. Per kind of document: fields, calculations, and sections that are either fixed text or written for each case.</p>
+    </div>
+    <div class="card grow reveal" style="--d:0.68">
+      <h2>Code verifies everything it can</h2>
+      <p>A learned template has to reproduce the documents it came from. A draft's amounts, dates and citations have to come from the case.</p>
+    </div>
+  </div>
+  <div class="band reveal" style="--d:0.78">How do they work together? They never call each other. They share the firm's memory and leave each other <b>typed messages on a board</b>. When they disagree, <b>code checking the work against the documents</b> decides first, then one repair, then the lawyer.</div>
+</section>
+
+<section id="anatomy">
+  <p class="eyebrow">Inside an agent</p>
+  <h1 style="font-size: 60px">What an agent is made of, and how three connect.</h1>
+  <div class="anatomy">
+    <div class="card one leave" style="--d:0.535">
+      <span><span class="actor code">One agent</span></span>
+      <div class="parts">
+        <div class="part reveal" style="--d:0.08"><b>Instructions</b><span>Who it is and how it works. They never change.</span></div>
+        <div class="part reveal" style="--d:0.12"><b>Context</b><span>Built fresh for every request. Nothing is carried over: it knows only what code puts in front of it.</span></div>
+        <div class="part reveal" style="--d:0.42"><b>Tools</b><span>The few actions it is allowed to take.</span></div>
+        <div class="part reveal" style="--d:0.45"><b>Typed reply</b><span>A Pydantic model, validated on arrival and sent back once if it is wrong.</span></div>
+      </div>
+    </div>
+    <div class="three">
+      <div class="card" style="--d:0.545; --from: 590px">
+        <span><span class="actor agent">Learner</span></span>
+        <div class="parts">
+          <div class="part"><b>Instructions</b><span>Keep the firm's memory</span></div>
+          <div class="part"><b>Context</b><span>Past documents of one kind, the shared layer, the reviewer's notes, your edits</span></div>
+          <div class="part"><b>Tools</b><span><code>classify_document</code> <code>record_lesson</code></span></div>
+          <div class="part"><b>Typed replies</b><span>Fields, Sections, Extras, Cautions</span></div>
+        </div>
+      </div>
+      <div class="card" style="--d:0.545">
+        <span><span class="actor drafter">Drafter</span></span>
+        <div class="parts">
+          <div class="part"><b>Instructions</b><span>Write the new document</span></div>
+          <div class="part"><b>Context</b><span>The template, the case, lessons and cautions, one past document for tone</span></div>
+          <div class="part"><b>Tools</b><span><code>calculate</code></span></div>
+          <div class="part"><b>Typed replies</b><span>Choice, the template's fields, Revision</span></div>
+        </div>
+      </div>
+      <div class="card" style="--d:0.545; --from: -590px">
+        <span><span class="actor reviewer">Reviewer</span></span>
+        <div class="parts">
+          <div class="part"><b>Instructions</b><span>Read the draft before the lawyer does</span></div>
+          <div class="part"><b>Context</b><span>The finished draft, the case, the check results. Never the drafter's reasoning.</span></div>
+          <div class="part"><b>Tools</b><span>None</span></div>
+          <div class="part"><b>Typed replies</b><span>Review</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="wires reveal" style="--d:0.78"><i></i><i></i><i></i></div>
+    <div class="state reveal" style="--d:0.79">
+      <div><b>Shared state · the memory</b>One template per kind, with no client's personal details. All three read it; only the learner writes it.</div>
+      <div><b>Shared state · the board, and the message protocol</b>A message is always <code style="font: 0.86em var(--mono); background: var(--surface); padding: 2px 8px; border-radius: 7px; color: var(--ink)">sender · to · section · text</code>. Code delivers it, and logs it.</div>
+    </div>
+  </div>
+</section>
+
+<section id="agents">
+  <p class="eyebrow">The agents</p>
+  <h1>Three agents, one memory, one board.</h1>
+  <div class="team">
+    <div class="card reveal" style="--d:0.08">
+      <span><span class="actor agent">Learner</span></span>
+      <h2>Keeps the firm's memory</h2>
+      <p>Sorts the uploads, learns a template for each kind of document, and turns a lawyer's edits into lessons.</p>
+      <p class="reads">Writes the memory. The other two only read it.</p>
+    </div>
+    <div class="card reveal" style="--d:0.3">
+      <span><span class="actor drafter">Drafter</span></span>
+      <h2>Writes the new document</h2>
+      <p>Chooses the kind, extracts the values, writes the sections the template leaves open, and revises what comes back.</p>
+      <p class="reads">Reads the memory. Writes the draft.</p>
+    </div>
+    <div class="card reveal" style="--d:0.46">
+      <span><span class="actor reviewer">Reviewer</span></span>
+      <h2>Reads it before the lawyer does</h2>
+      <p>Did not write the draft and has its own context. Sends each problem to whoever can act on it.</p>
+      <p class="reads">Reads the draft and the checks. Writes messages.</p>
+    </div>
+  </div>
+  <div class="wire">
+    <div class="reveal" style="--d:0.6"><b>Drafter → Reviewer</b>The draft is ready, what the checks said, what the case did not give.</div>
+    <div class="reveal" style="--d:0.68"><b>Reviewer → Drafter</b>Is this section right? The drafter revises it, or answers why it should stand.</div>
+    <div class="reveal" style="--d:0.76"><b>Reviewer → Learner</b>This comes from the template. The learner can record a caution.</div>
+    <div class="reveal" style="--d:0.84"><b>Both → You</b>What needs judgement, and both sides of any disagreement.</div>
+  </div>
+  <p class="foot reveal" style="--d:0.92"><b>Shared state:</b> the firm's memory, kept between runs, and the board, one per run. A message is typed (sender, recipient, section, text), delivered by code, and logged as one event.</p>
+</section>
+
+<section id="exchange">
+  <p class="eyebrow">From the event log of one run</p>
+  <h1>A real exchange between the agents.</h1>
+  <div class="col" style="margin-top: 30px; gap: 18px">
+    <div class="card reveal" style="--d:0.08; padding: 22px 30px">
+      <span><span class="actor reviewer">Reviewer</span> <span class="actor drafter">→ Drafter</span> <span class="tag" style="display:inline; margin-left: 10px">Relief sought</span></span>
+      <p style="color: var(--ink); font-size: 25px">The request for continued salary payments from November 1, 2025, until reinstatement is not among the remedies the case details say Lena Vogel requested. Remove this request unless the client or lawyer confirms it is authorized.</p>
+    </div>
+    <div class="card reveal" style="--d:0.36; padding: 22px 30px">
+      <span><span class="actor drafter">Drafter</span> <span class="actor you">→ You</span> <span class="tag" style="display:inline; margin-left: 10px">Relief sought</span></span>
+      <p style="color: var(--ink); font-size: 25px">I revised the section. I removed the request for continued salary payments because the case details do not state that Lena Vogel requested that remedy. The remaining requests are supported by the case details.</p>
+    </div>
+    <div class="card reveal" style="--d:0.56; padding: 22px 30px">
+      <span><span class="actor code">Code</span></span>
+      <p style="color: var(--ink); font-size: 25px">Checked the revised section. It passed, so the revision was kept.</p>
+    </div>
+  </div>
+  <p class="foot reveal" style="--d:0.7">In the evaluation the reviewer questioned a section in three of six drafts. In the others it sent its findings straight to the lawyer.</p>
+</section>
+
+<section id="nouns">
+  <p class="eyebrow">How it is built</p>
+  <h1>Six things the whole system revolves around.</h1>
+  <div class="row" style="margin-top: 26px">
+    <div class="col grow">
+      <div class="card reveal" style="--d:0.06">
+        <h2>Memory → Kind → Template</h2>
+        <p>The firm's folder. An inbox, and one <b style="color:var(--ink)">Kind</b> per kind of document: its past documents plus one <b style="color:var(--ink)">Template</b>. A shared layer holds what every kind has in common.</p>
+        <span class="file">memory/</span>
+      </div>
+      <div class="card reveal" style="--d:0.34">
+        <h2>Draft</h2>
+        <p>One document being written for one case: the case details, the field values, and the parts, fixed or written.</p>
+        <span class="file">draft/</span>
+      </div>
+    </div>
+    <div class="col grow">
+      <div class="card reveal" style="--d:0.45">
+        <h2>Team → Agent, and a Board</h2>
+        <p>Three agents with one loop and two verbs: <code>ask</code> returns a typed reply, repaired once; <code>act</code> uses tools. They message each other on a shared <b style="color:var(--ink)">Board</b>.</p>
+        <span class="file">agents/ · prompts/</span>
+      </div>
+      <div class="card reveal" style="--d:0.66">
+        <h2>Checks</h2>
+        <p>Named rules in plain code that judge a template against its documents, and a draft against its case.</p>
+        <span class="file">checks/</span>
+      </div>
+    </div>
+    <div class="col grow">
+      <div class="card reveal" style="--d:0.73">
+        <h2>Run → Step</h2>
+        <p>One piece of work on screen. Every step says who acted, <b style="color:var(--ink)">you, an agent or code</b>, and every model and tool call is one event in an append-only log.</p>
+        <span class="file">runs/</span>
+      </div>
+      <div class="card reveal" style="--d:0.9; background: var(--accent); border-color: var(--accent)">
+        <h2 style="color:#fff">Stages</h2>
+        <p style="color: rgba(255,255,255,.82)">Learn, Draft and Review: plain functions that decide whose turn it is.</p>
+        <span class="file" style="color:#bfe6d8">stages/</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="structure">
+  <p class="eyebrow">Where everything lives</p>
+  <h1>One thing, one folder.</h1>
+  <div class="row" style="margin-top: 22px; align-items: stretch">
+    <div class="card grow reveal" style="--d:0.02">
+      <h2>The code</h2>
+      <div class="tree"><b>legal_agent/</b>
+  <i>memory/</i>   template · formula · kind · memory · shared
+  <i>draft/</i>    draft · approval
+  <i>checks/</i>   findings · template_rules · draft_rules
+  <i>runs/</i>     events · run · store
+  <i>prompts/</i>  instructions · learner · drafter · reviewer
+  <i>agents/</i>   learner · drafter · reviewer · team · board
+  <i>stages/</i>   learn · draft · approve
+  <i>api/</i>      routes · models · dependencies · app
+  cli.py · config.py · evaluate.py · parallel.py · text.py
+<b>web/</b>        the page, no build step
+<b>tests/</b>      84 tests, no API calls</div>
+    </div>
+    <div class="card grow reveal" style="--d:0.4">
+      <h2>On disk</h2>
+      <div class="tree"><b>memory/</b>
+  <i>_inbox/</i>              uploads, not yet sorted
+  <i>_set_aside/</i>          briefs and notes, never learned from
+  <i>_shared/</i>             what every kind has in common
+  <i>dismissal_protection_suit/</i>
+    template.json      the pattern, no personal details
+    records.json       each document's field values
+    documents/         the documents it was learned from
+  <i>claim_for_damages/</i>
+    template.json · records.json · documents/
+<b>runs/</b>
+  <i>&lt;run id&gt;.jsonl</i>       one event per line, append-only</div>
+    </div>
+  </div>
+  <div class="band reveal" style="--d:0.68"><b>Why this shape:</b> nothing to set up and nothing hidden. A new kind is a new folder. A template is one file you can open, diff and version. At this size a database or a vector store would only add moving parts.</div>
+</section>
+
+<section id="template">
+  <p class="eyebrow">The memory</p>
+  <h1>Fixed text is filled by code. Only the rest is written.</h1>
+  <p class="lead">This is the brief's "fixed legal language and variable elements", made explicit in the data.</p>
+  <div class="row" style="margin-top: 36px; align-items: flex-start">
+    <div class="col" style="flex: 1.15">
+      <div class="reveal" style="--d:0.16">
+        <span class="tag">Fixed section · filled by code, word for word</span>
+        <div class="fixed">
+          <b>Case No.:</b> <mark>{case_number}</mark><br>
+          <b>Court:</b> <mark>{court}</mark><br>
+          <b>Date Filed:</b> <mark>{filing_date}</mark>
+        </div>
+      </div>
+      <div class="reveal" style="--d:0.5">
+        <span class="tag">Written section · composed by the drafter from guidance</span>
+        <div class="written">State the facts in numbered paragraphs: employment history, the dismissal, then why it is invalid. Reuse the firm's wording "The dismissal is socially unjustified…"</div>
+      </div>
+    </div>
+    <div class="card reveal" style="--d:0.66; flex: 1">
+      <h2>A template also holds</h2>
+      <ul style="margin-top: 14px">
+        <li><b>Fields</b>, which become a typed model with one property per field</li>
+        <li><b>Calculations</b>, such as <code>6 * monthly_gross_salary</code>, run by code</li>
+        <li><b>Cautions</b>: mistakes in past documents that must not be copied</li>
+        <li><b>Lessons</b> from lawyers' edits; seen twice, a suggestion becomes a rule</li>
+        <li><b>No personal details</b>: fields are marked personal, and each document's values are kept apart</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="typed">
+  <p class="eyebrow">Typed outputs</p>
+  <h1>Every reply is a typed object, and here is why.</h1>
+  <div class="row" style="margin-top: 26px; align-items: stretch">
+    <div class="col" style="flex: 1.05">
+      <pre class="reveal" style="--d:0.06; font-size: 21px"><span class="k">class</span> <span class="f">Choice</span>(BaseModel):
+    kind: str | <span class="k">None</span>
+    reason: str
+
+choice = drafter.ask(step, request, Choice)</pre>
+      <div class="band reveal" style="--d:0.2; margin-top: 0">The API constrains the reply to the schema. Code validates it on arrival. An invalid reply gets <b>one repair</b>, then the step fails where you can see it.</div>
+    </div>
+    <div class="col" style="flex: 1.25">
+      <div class="card reveal" style="--d:0.36">
+        <h2>No parsing, no guessing</h2>
+        <p>A step returns the object it promised, or it fails loudly. Nothing is half understood.</p>
+      </div>
+      <div class="card reveal" style="--d:0.5">
+        <h2>The schema itself is learned</h2>
+        <p>A template's fields become a model at run time, one property per field. The agent cannot skip a field, invent one, or misspell a name.</p>
+      </div>
+      <div class="card reveal" style="--d:0.72">
+        <h2>Data is what code can check</h2>
+        <p>Sections, formulas and values are data, so code fills, calculates and compares them. Free text would need a second model to interpret the first.</p>
+      </div>
+    </div>
+  </div>
+  <p class="foot reveal" style="--d:0.92">Tools are typed both ways too: arguments and results are Pydantic models, and an invalid call goes back to the agent as an error. Messages between agents are typed the same way.</p>
+</section>
+
+<section id="learn">
+  <p class="eyebrow">Stage one</p>
+  <h1>Learn: sort, propose, record, verify.</h1>
+  <div class="flow" style="grid-template-columns: repeat(5, 1fr)">
+    <div class="card reveal" style="--d:0.02"><span><span class="actor you">You</span></span><h2>Upload</h2><p>Past documents, unsorted. No document type is ever picked.</p></div>
+    <div class="card reveal" style="--d:0.1"><span><span class="actor agent">Learner</span></span><h2>Sort</h2><p>Files each upload with the typed <code>classify_document</code> tool. Notes and briefs are set aside.</p></div>
+    <div class="card reveal" style="--d:0.24"><span><span class="actor agent">Learner</span></span><h2>Propose</h2><p>One kind at a time, in three typed replies: fields, each marked personal or not, then sections, then calculations and cautions.</p></div>
+    <div class="card reveal" style="--d:0.45"><span><span class="actor agent">Learner</span></span><h2>Record</h2><p>Reads off every document's field values, with the same typed model later used for new cases.</p></div>
+    <div class="card reveal" style="--d:0.53"><span><span class="actor code">Code</span></span><h2>Verify</h2><p>Fills the template with each document's values and compares. A pattern needs two documents. Strips personal values from the pattern.</p></div>
+  </div>
+  <div class="row" style="margin-top: 24px">
+    <div class="band grow reveal" style="--d:0.8; margin-top: 0"><b>If verification fails</b>, the problems go back to the learner once. A memory only counts as learned when the checks pass, and one kind failing never stops the others.</div>
+    <div class="band grow reveal" style="--d:0.9; margin-top: 0"><b>One name everywhere:</b> a later kind is given the names the earlier kinds chose. Then code finds the shared layer: the same fixed line under the same heading in every kind.</div>
+  </div>
+</section>
+
+<section id="draft">
+  <p class="eyebrow">Stages two and three</p>
+  <h1>The drafter writes only what is left.</h1>
+  <div class="flow" style="grid-template-columns: repeat(4, 1fr)">
+    <div class="card reveal" style="--d:0.03"><span><span class="actor you">You</span></span><h2>Describe the case</h2><p>Plain text. Nothing else to select.</p></div>
+    <div class="card reveal" style="--d:0.1"><span><span class="actor drafter">Drafter</span></span><h2>Choose and extract</h2><p>Picks the kind, or says nothing fits. Then fills the typed model of fields; a missing value stays missing.</p></div>
+    <div class="card reveal" style="--d:0.28"><span><span class="actor code">Code</span></span><h2>Fill and calculate</h2><p>Fixed sections word for word from the template. Amounts from the formulas.</p></div>
+    <div class="card reveal" style="--d:0.36"><span><span class="actor drafter">Drafter</span></span><h2>Write</h2><p>The written sections, all at once. Any other amount has to come from the <code>calculate</code> tool.</p></div>
+    <div class="card reveal" style="--d:0.47"><span><span class="actor code">Code</span></span><h2>Check</h2><p>Every amount, date and citation against the case, and no detail of a past client. Failures go back once.</p></div>
+    <div class="card reveal" style="--d:0.58"><span><span class="actor reviewer">Reviewer</span></span><h2>Review</h2><p>Its own fresh context. Addresses each finding to the drafter, the learner or you.</p></div>
+    <div class="card reveal" style="--d:0.72"><span><span class="actor drafter">Drafter</span> <span class="actor agent">Learner</span></span><h2>Answer the reviewer</h2><p>The drafter revises, or says why the section stands. Code discards a revision that fails its checks.</p></div>
+    <div class="card reveal" style="--d:0.86"><span><span class="actor you">You</span> <span class="actor agent">Learner</span></span><h2>Approve, and teach</h2><p>The approved document joins the memory. Your edits become lessons.</p></div>
+  </div>
+</section>
+
+<section id="routes">
+  <p class="eyebrow">The backend</p>
+  <h1>One FastAPI app, eleven routes.</h1>
+  <div class="row" style="margin-top: 26px; align-items: stretch">
+    <div class="card grow reveal" style="--d:0.12">
+      <h2>Read</h2>
+      <div class="routes">
+        <div class="route"><span class="verb">GET</span>/api/memory</div>
+        <div class="route"><span class="verb">GET</span>/api/memory/{kind}</div>
+        <div class="route"><span class="verb">GET</span>/api/examples</div>
+        <div class="route"><span class="verb">GET</span>/api/config</div>
+      </div>
+      <p style="margin-top: 16px">The inbox and the kinds, one template or the shared layer, sample cases, the model and its prices.</p>
+    </div>
+    <div class="card grow reveal" style="--d:0.3">
+      <h2>Upload</h2>
+      <div class="routes">
+        <div class="route"><span class="verb post">POST</span>/api/uploads</div>
+        <div class="route"><span class="verb delete">DELETE</span>/api/uploads/{name}</div>
+      </div>
+      <p style="margin-top: 16px">Documents go into the inbox. Nothing is labelled.</p>
+    </div>
+    <div class="card grow reveal" style="--d:0.4">
+      <h2>Start a stage</h2>
+      <div class="routes">
+        <div class="route"><span class="verb post">POST</span>/api/learn</div>
+        <div class="route"><span class="verb post">POST</span>/api/draft</div>
+        <div class="route"><span class="verb post">POST</span>/api/memory/{kind}/approve</div>
+      </div>
+      <p style="margin-top: 16px">Each starts a run of the matching function and returns a run id straight away.</p>
+    </div>
+    <div class="card grow reveal" style="--d:0.62">
+      <h2>Watch a run</h2>
+      <div class="routes">
+        <div class="route"><span class="verb">GET</span>/api/runs</div>
+        <div class="route"><span class="verb">GET</span>/api/runs/{id}/events</div>
+      </div>
+      <p style="margin-top: 16px">A stream of events. The page draws everything from it.</p>
+    </div>
+  </div>
+  <div class="band reveal" style="--d:0.78"><b>Why so thin:</b> a route only starts work or reads a file, with typed request and response bodies. The command line and the evaluation call exactly the same functions, so there is one code path to trust.</div>
+</section>
+
+<section id="code">
+  <p class="eyebrow">The code</p>
+  <h1 style="font-size: 54px; margin-bottom: 8px">A stage is a short function you can read top to bottom.</h1>
+  <pre id="source" class="reveal" style="--d:0.02; margin-top: 18px; font-size: 18px"></pre>
+  <p class="foot" id="size"></p>
+</section>
+
+<section id="results">
+  <p class="eyebrow">Measured</p>
+  <h1>Three clean runs from an empty memory.</h1>
+  <p class="lead">One document of each kind is held out. The other six, plus two case briefs as decoys, are uploaded unsorted.</p>
+  <table id="numbers" class="reveal" style="--d:0.05; margin-top: 30px"></table>
+  <p class="foot">Costs use assumed prices for gpt-6-luna; token counts are measured. Draft quality was not rated by a lawyer.</p>
+</section>
+
+<section id="running">
+  <p class="eyebrow">Running it</p>
+  <h1 style="font-size: 60px">What it costs, how long it takes, what you can see.</h1>
+  <div class="row" style="margin-top: 26px; align-items: stretch">
+    <div class="grow reveal" style="--d:0.08; flex: 1.5">
+      <table style="font-size: 23px; white-space: nowrap">
+        <tr><th>Phase</th><th>Who</th><th>Calls</th><th>Time</th><th>Cost</th></tr>
+        <tr><td>Learn eight documents</td><td><span class="actor agent" style="margin:0">Learner</span></td><td class="n">16</td><td class="n">127 s</td><td class="n">$0.017</td></tr>
+        <tr><td>Write a draft</td><td><span class="actor drafter" style="margin:0">Drafter</span></td><td class="n">9</td><td class="n">18 s</td><td class="n">$0.0045</td></tr>
+        <tr><td>Review it</td><td><span class="actor reviewer" style="margin:0">Reviewer</span></td><td class="n">1</td><td class="n">13 s</td><td class="n">$0.0015</td></tr>
+        <tr><td>Answer the reviewer</td><td><span class="actor drafter" style="margin:0">Drafter</span></td><td class="n">2</td><td class="n">2 s</td><td class="n">$0.0011</td></tr>
+        <tr><td>Learn from an edit</td><td><span class="actor agent" style="margin:0">Learner</span></td><td class="n">2</td><td class="n">3 s</td><td class="n">$0.0003</td></tr>
+      </table>
+      <p class="foot">The run recorded in this video, read from its event log. Prices for gpt-6-luna are assumed; token counts are measured.</p>
+    </div>
+    <div class="col grow" style="gap: 20px">
+      <div class="card reveal" style="--d:0.52; padding: 22px 28px">
+        <h2>Observability</h2>
+        <ul style="gap: 8px">
+          <li style="font-size: 22px">One append-only log per run, <b>twelve event types</b></li>
+          <li style="font-size: 22px">Every model call: <b>agent, step, tokens, seconds</b></li>
+          <li style="font-size: 22px">The page is drawn from that log alone</li>
+        </ul>
+      </div>
+      <div class="card reveal" style="--d:0.72; padding: 22px 28px">
+        <h2>Personal data</h2>
+        <ul style="gap: 8px">
+          <li style="font-size: 22px">Names, addresses and salaries are in the documents</li>
+          <li style="font-size: 22px"><b>Built:</b> a template keeps none of them, and drafts are checked for leaks</li>
+          <li style="font-size: 22px"><b>Not built:</b> pseudonymising before the model provider</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="limits">
+  <p class="eyebrow">Being straight about it</p>
+  <h1>What is limited today, and what comes next.</h1>
+  <div class="row" style="margin-top: 30px; align-items: stretch">
+    <div class="card grow reveal" style="--d:0.06">
+      <h2>Limits today</h2>
+      <ul style="margin-top: 14px">
+        <li>Eight short, synthetic documents</li>
+        <li>Checks are structural and factual, <b>not legal</b></li>
+        <li>Templates still vary between runs</li>
+        <li>The same model for all three agents</li>
+        <li>Past documents still go to the model provider when they are learned</li>
+      </ul>
+    </div>
+    <div class="card grow reveal" style="--d:0.55">
+      <h2>For production</h2>
+      <ul style="margin-top: 14px">
+        <li>A lawyer approves each template, with versions</li>
+        <li>Pseudonymise parties before model calls</li>
+        <li>PDF and Word, long documents by section</li>
+        <li>Lawyer-rated drafts, regression runs on every prompt change</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="production">
+  <p class="eyebrow">Not built yet</p>
+  <h1>Taking it to production.</h1>
+  <p class="lead">The same code and the same events. What changes is where they live, and who may touch them.</p>
+  <div class="team" style="margin-top: 34px">
+    <div class="card reveal" style="--d:0.14"><h2>Memory</h2><p>Templates in PostgreSQL, versioned. Documents and their values in encrypted storage, separate for each firm.</p></div>
+    <div class="card reveal" style="--d:0.3"><h2>Event log</h2><p>The same events, appended to a PostgreSQL table instead of JSONL files. Durable, and it can be queried.</p></div>
+    <div class="card reveal" style="--d:0.44"><h2>Runs</h2><p>A job queue with workers, retries, and resuming a run from its last finished step.</p></div>
+    <div class="card reveal" style="--d:0.56"><h2>Login and roles</h2><p>Single sign-on, and roles for lawyers and admins, so every action in the log has a name on it.</p></div>
+    <div class="card reveal" style="--d:0.68"><h2>Security</h2><p>Encryption at rest and in transit, secrets in a vault, and a model provider contract and region that fit the firm.</p></div>
+    <div class="card reveal" style="--d:0.84"><h2>Monitoring</h2><p>Cost, latency and failures for each agent, read from the event table, with alerts.</p></div>
+  </div>
+</section>
+
+<section id="end">
+  <div class="grow"></div>
+  <p class="eyebrow reveal" style="--d:0">That is the whole system</p>
+  <h1 class="reveal" style="--d:0.05; font-size: 84px">Three agents. Typed messages.<br>Code that checks the work.</h1>
+  <p class="lead reveal" style="--d:0.3">The README has the design decisions and the measurements. ANSWERS.md covers the architecture question and the three additional questions.</p>
+  <div class="grow"></div>
+</section>
+
+<script>
+const escape = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const KEYWORDS = /\b(def|if|for|in|return|lambda|not|and|or|None|try|except|with|as)\b/g;
+const paint = (code) =>
+  escape(code)
+    .replace(/("[^"\n]*")/g, '<span class="s">$1</span>')
+    .replace(/^(def )(\w+)/gm, 'def <span class="f">$2</span>')
+    .replace(KEYWORDS, (word) => `<span class="k">${word}</span>`);
+
+window.show = (id, seconds = 4) => {
+  document.body.style.setProperty("--seconds", seconds);
+  document.querySelectorAll("section").forEach((section) => section.classList.toggle("on", section.id === id));
+};
+window.fill = ({ source, size, rows }) => {
+  document.getElementById("source").innerHTML = paint(source);
+  document.getElementById("size").textContent = size;
+  document.getElementById("numbers").innerHTML =
+    "<tr><th>Measure</th><th>Trial 1</th><th>Trial 2</th><th>Trial 3</th></tr>" +
+    rows.map(([name, ...cells]) => `<tr><td>${name}</td>${cells.map((cell) => `<td class="n">${cell}</td>`).join("")}</tr>`).join("");
+};
+const PARTS = [
+  ["The idea and the agents", "Why three agents, what each one is made of, and how they talk."],
+  ["How it is built", "The code, the template, typed replies, the two stages and the routes."],
+  ["A live run", "From day zero to an approved draft, in the real app."],
+  ["Results, limits, production", "What was measured, what it costs, and what is still missing."],
+];
+PARTS.forEach(([title], current) => {
+  const cards = PARTS.map(([name, about], index) => `<div class="card ${index === current ? "now" : ""}"><span class="tag">Part ${index + 1}</span><h2>${name}</h2><p>${about}</p></div>`).join("");
+  document.body.insertAdjacentHTML("beforeend", `<section id="part${current + 1}"><p class="eyebrow">Part ${current + 1} of ${PARTS.length}</p><h1 style="font-size: 96px">${title}</h1><div class="parts">${cards}</div><p class="foot" style="margin-top: 40px">This video plays at one and a half times its recorded speed.</p></section>`);
+});
+window.show(location.hash.slice(1) || "title");
+</script>
+</body>
+</html>

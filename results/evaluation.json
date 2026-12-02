@@ -1,0 +1,302 @@
+[
+ {
+  "trial": 1,
+  "learn": {
+   "outcome": "ok",
+   "seconds": 151.8,
+   "model_calls": 19,
+   "input_tokens": 69050,
+   "output_tokens": 27887,
+   "usd": 0.0208,
+   "checks_passed_first_time": true,
+   "checks_passed_in_the_end": true,
+   "repairs": 1,
+   "messages": 0,
+   "reviewer_to_drafter": 0,
+   "reviewer_to_learner": 0,
+   "reviewer_to_lawyer": 0,
+   "sections_revised": 0,
+   "cautions_added": 0
+  },
+  "sorted_correctly": true,
+  "briefs_set_aside": 2,
+  "kinds": {
+   "claim_for_damages": {
+    "documents": 2,
+    "fields": 26,
+    "personal_fields": 16,
+    "personal_values_recorded": 32,
+    "personal_values_in_template": 0,
+    "fixed_sections": 6,
+    "written_sections": 7,
+    "calculations": 0,
+    "cautions": 1,
+    "verified": true
+   },
+   "dismissal_protection_suit": {
+    "documents": 4,
+    "fields": 24,
+    "personal_fields": 17,
+    "personal_values_recorded": 67,
+    "personal_values_in_template": 0,
+    "fixed_sections": 5,
+    "written_sections": 7,
+    "calculations": 1,
+    "cautions": 3,
+    "verified": true
+   }
+  },
+  "shared": {
+   "fields": 7,
+   "names_in_every_kind": 17,
+   "fixed_lines": 7,
+   "headings": 7
+  },
+  "held_out": {
+   "claims_for_damages": {
+    "fixed_lines": 11,
+    "reproduced": 11
+   },
+   "dismissal_protection_suits": {
+    "fixed_lines": 13,
+    "reproduced": 13
+   }
+  },
+  "drafts": {
+   "new_damages_claim": {
+    "outcome": "ok",
+    "seconds": 44.3,
+    "model_calls": 15,
+    "input_tokens": 46768,
+    "output_tokens": 8146,
+    "usd": 0.0087,
+    "checks_passed_first_time": true,
+    "checks_passed_in_the_end": true,
+    "repairs": 0,
+    "messages": 6,
+    "reviewer_to_drafter": 1,
+    "reviewer_to_learner": 0,
+    "reviewer_to_lawyer": 3,
+    "sections_revised": 1,
+    "cautions_added": 0
+   },
+   "new_dismissal_case": {
+    "outcome": "ok",
+    "seconds": 40.7,
+    "model_calls": 12,
+    "input_tokens": 37246,
+    "output_tokens": 8375,
+    "usd": 0.0079,
+    "checks_passed_first_time": true,
+    "checks_passed_in_the_end": true,
+    "repairs": 0,
+    "messages": 9,
+    "reviewer_to_drafter": 2,
+    "reviewer_to_learner": 0,
+    "reviewer_to_lawyer": 4,
+    "sections_revised": 2,
+    "cautions_added": 0
+   }
+  }
+ },
+ {
+  "trial": 2,
+  "learn": {
+   "outcome": "ok",
+   "seconds": 105.8,
+   "model_calls": 14,
+   "input_tokens": 47952,
+   "output_tokens": 17606,
+   "usd": 0.0136,
+   "checks_passed_first_time": true,
+   "checks_passed_in_the_end": true,
+   "repairs": 0,
+   "messages": 0,
+   "reviewer_to_drafter": 0,
+   "reviewer_to_learner": 0,
+   "reviewer_to_lawyer": 0,
+   "sections_revised": 0,
+   "cautions_added": 0
+  },
+  "sorted_correctly": true,
+  "briefs_set_aside": 2,
+  "kinds": {
+   "claim_for_damages": {
+    "documents": 2,
+    "fields": 21,
+    "personal_fields": 14,
+    "personal_values_recorded": 28,
+    "personal_values_in_template": 0,
+    "fixed_sections": 5,
+    "written_sections": 7,
+    "calculations": 0,
+    "cautions": 1,
+    "verified": true
+   },
+   "dismissal_protection_suit": {
+    "documents": 4,
+    "fields": 21,
+    "personal_fields": 15,
+    "personal_values_recorded": 59,
+    "personal_values_in_template": 0,
+    "fixed_sections": 4,
+    "written_sections": 6,
+    "calculations": 1,
+    "cautions": 2,
+    "verified": true
+   }
+  },
+  "shared": {
+   "fields": 7,
+   "names_in_every_kind": 13,
+   "fixed_lines": 7,
+   "headings": 8
+  },
+  "held_out": {
+   "claims_for_damages": {
+    "fixed_lines": 11,
+    "reproduced": 11
+   },
+   "dismissal_protection_suits": {
+    "fixed_lines": 13,
+    "reproduced": 13
+   }
+  },
+  "drafts": {
+   "new_damages_claim": {
+    "outcome": "ok",
+    "seconds": 20.8,
+    "model_calls": 12,
+    "input_tokens": 33484,
+    "output_tokens": 4992,
+    "usd": 0.0058,
+    "checks_passed_first_time": true,
+    "checks_passed_in_the_end": true,
+    "repairs": 0,
+    "messages": 4,
+    "reviewer_to_drafter": 0,
+    "reviewer_to_learner": 0,
+    "reviewer_to_lawyer": 3,
+    "sections_revised": 0,
+    "cautions_added": 0
+   },
+   "new_dismissal_case": {
+    "outcome": "ok",
+    "seconds": 36.9,
+    "model_calls": 12,
+    "input_tokens": 33871,
+    "output_tokens": 7538,
+    "usd": 0.0072,
+    "checks_passed_first_time": true,
+    "checks_passed_in_the_end": true,
+    "repairs": 0,
+    "messages": 10,
+    "reviewer_to_drafter": 2,
+    "reviewer_to_learner": 1,
+    "reviewer_to_lawyer": 4,
+    "sections_revised": 2,
+    "cautions_added": 0
+   }
+  }
+ },
+ {
+  "trial": 3,
+  "learn": {
+   "outcome": "ok",
+   "seconds": 106.3,
+   "model_calls": 14,
+   "input_tokens": 51100,
+   "output_tokens": 18039,
+   "usd": 0.0141,
+   "checks_passed_first_time": true,
+   "checks_passed_in_the_end": true,
+   "repairs": 0,
+   "messages": 0,
+   "reviewer_to_drafter": 0,
+   "reviewer_to_learner": 0,
+   "reviewer_to_lawyer": 0,
+   "sections_revised": 0,
+   "cautions_added": 0
+  },
+  "sorted_correctly": true,
+  "briefs_set_aside": 2,
+  "kinds": {
+   "claim_for_damages": {
+    "documents": 2,
+    "fields": 27,
+    "personal_fields": 20,
+    "personal_values_recorded": 40,
+    "personal_values_in_template": 0,
+    "fixed_sections": 6,
+    "written_sections": 6,
+    "calculations": 0,
+    "cautions": 1,
+    "verified": true
+   },
+   "dismissal_protection_suit": {
+    "documents": 4,
+    "fields": 25,
+    "personal_fields": 23,
+    "personal_values_recorded": 91,
+    "personal_values_in_template": 0,
+    "fixed_sections": 5,
+    "written_sections": 7,
+    "calculations": 1,
+    "cautions": 3,
+    "verified": true
+   }
+  },
+  "shared": {
+   "fields": 7,
+   "names_in_every_kind": 19,
+   "fixed_lines": 7,
+   "headings": 9
+  },
+  "held_out": {
+   "claims_for_damages": {
+    "fixed_lines": 14,
+    "reproduced": 14
+   },
+   "dismissal_protection_suits": {
+    "fixed_lines": 13,
+    "reproduced": 13
+   }
+  },
+  "drafts": {
+   "new_damages_claim": {
+    "outcome": "ok",
+    "seconds": 33.7,
+    "model_calls": 11,
+    "input_tokens": 33510,
+    "output_tokens": 7088,
+    "usd": 0.0069,
+    "checks_passed_first_time": true,
+    "checks_passed_in_the_end": true,
+    "repairs": 0,
+    "messages": 6,
+    "reviewer_to_drafter": 1,
+    "reviewer_to_learner": 0,
+    "reviewer_to_lawyer": 3,
+    "sections_revised": 1,
+    "cautions_added": 0
+   },
+   "new_dismissal_case": {
+    "outcome": "ok",
+    "seconds": 31.7,
+    "model_calls": 11,
+    "input_tokens": 32380,
+    "output_tokens": 6331,
+    "usd": 0.0064,
+    "checks_passed_first_time": true,
+    "checks_passed_in_the_end": true,
+    "repairs": 0,
+    "messages": 7,
+    "reviewer_to_drafter": 1,
+    "reviewer_to_learner": 0,
+    "reviewer_to_lawyer": 4,
+    "sections_revised": 1,
+    "cautions_added": 0
+   }
+  }
+ }
+]

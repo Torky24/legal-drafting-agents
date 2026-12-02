@@ -1,0 +1,13 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
+/memory/
+/runs/
+results/workspace/
+demo/frames/
+.ruff_cache/
+demo/audio/
+demo/*.mp4
+/ai-challenge/
